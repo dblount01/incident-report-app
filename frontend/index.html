@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Incident Report</title>
+  <style>
+    body { font-family: Arial, sans-serif; margin: 2rem; }
+    label { display: block; margin-top: 1rem; }
+    input, textarea, select { width: 100%; padding: 0.5rem; }
+    button { margin-top: 1rem; padding: 0.5rem 1rem; }
+  </style>
+</head>
+<body>
+  <h1>Incident Report</h1>
+  <form id="reportForm">
+    <label for="resident">Resident</label>
+    <select id="resident" name="resident" required></select>
+
+    <label for="description">Description</label>
+    <textarea id="description" name="description" rows="5" required></textarea>
+
+    <button type="submit">Submit Report</button>
+  </form>
+
+  <div id="status"></div>
+
+  <script>
+    async function loadResidents() {
+      const res = await fetch('/.netlify/functions/groupLists');
+      const ids = await res.json();
+      const select = document.getElementById('resident');
+      ids.forEach((id, index) => {
+        const option = document.createElement('option');
+        option.value = index;
+        option.textContent = `Resident ${index + 1}`;
+        select.appendChild(option);
+      });
+    }
+
+    async function submitReport(e) {
+      e.preventDefault();
+      const form = e.target;
+      const data = {
+        residentIndex: form.resident.value,
+        description: form.description.value,
+      };
+      const status = document.getElementById('status');
+      status.textContent = 'Submitting...';
+      try {
+        const res = await fetch('/.netlify/functions/submit-report', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(data),
+        });
+        const text = await res.text();
+        status.textContent = text;
+        form.reset();
+      } catch (err) {
+        status.textContent = 'Error submitting report';
+      }
+    }
+
+    document.getElementById('reportForm').addEventListener('submit', submitReport);
+    loadResidents();
+  </script>
+</body>
+</html>
